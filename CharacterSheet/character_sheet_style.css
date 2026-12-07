@@ -2778,6 +2778,7 @@ form.charsheet main > section:nth-of-type(2) {
 
 form.charsheet main > section.feature-choice-column {
   grid-column: 3;
+  align-self: stretch;
   height: auto;
 }
 

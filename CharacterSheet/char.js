@@ -3983,23 +3983,6 @@ $(function () {
 		}
 	);
 	renderSpellChoiceRows();
-	function alignFeatureColumnWithAttacks() {
-		const main = $("#page1 main");
-		const featureColumn = $("#page1 main .feature-choice-column");
-		const feats = $("#page1 > section.feats-boons");
-		if (main.length !== 1 || feats.length !== 1 || featureColumn.length !== 1) {
-			return;
-		}
-		const mainRect = main[0].getBoundingClientRect();
-		const featsRect = feats[0].getBoundingClientRect();
-		const gap = 12;
-		const height = Math.max(240, featsRect.top - mainRect.top - gap);
-		featureColumn.css("height", height + "px");
-	}
-	alignFeatureColumnWithAttacks();
-	setTimeout(alignFeatureColumnWithAttacks, 100);
-	$(window).on("load", alignFeatureColumnWithAttacks);
-	$(window).on("resize", alignFeatureColumnWithAttacks);
 
 	function alignAbilityScoresWithLowerColumn() {
 		const scores = $("#page1 main .scores");
@@ -7921,11 +7904,78 @@ $(function () {
 			}
 		});
 		const proficiencyCategories = [
-			{ label: "Languages", entries: characterEffects.languages || [] },
-			{ label: "Armor", entries: characterEffects.armorProficiencies || [] },
-			{ label: "Weapons", entries: characterEffects.weaponProficiencies || [] },
-			{ label: "Tools", entries: characterEffects.toolProficiencies || [] },
+			{ label: "Languages", entries: (characterEffects.languages || []).slice() },
+			{ label: "Armor", entries: (characterEffects.armorProficiencies || []).slice() },
+			{ label: "Weapons", entries: (characterEffects.weaponProficiencies || []).slice() },
+			{ label: "Tools", entries: (characterEffects.toolProficiencies || []).slice() },
 		];
+		const addUniqueEntries = function (target, entries) {
+			entries.forEach(function (entry) {
+				const value = String(entry).trim().replace(/\s+/g, " ");
+				if (!value || value.toLowerCase() === "none"
+					|| target.some(function (existing) { return existing.toLowerCase() === value.toLowerCase(); })) {
+					return;
+				}
+				target.push(value);
+			});
+		};
+		const parseProficiencyEntries = function (text, category) {
+			const parts = text.split(/,\s*/).map(function (entry) { return entry.trim(); }).filter(Boolean);
+			const entries = [];
+			for (let index = 0; index < parts.length; index++) {
+				let entry = parts[index];
+				if (category === "Weapons" && index + 1 < parts.length) {
+					const commaWeapon = entry + ", " + parts[index + 1];
+					if (weaponCatalog.some(function (weapon) {
+						return weapon.name.toLowerCase() === commaWeapon.toLowerCase();
+					})) {
+						entry = commaWeapon;
+						index++;
+					}
+				}
+				entries.push(entry);
+			}
+			return entries;
+		};
+		proficiencyCategories.forEach(function (section) {
+			const entries = section.entries;
+			section.entries = [];
+			addUniqueEntries(section.entries, entries);
+		});
+		let existingText = $("#page1 [name='otherprofs']").val() || "";
+		const previousGenerated = localStorage.getItem("page1_generatedProficiencies")
+			|| localStorage.getItem("page1_racialProficiencies")
+			|| "";
+		if (previousGenerated) {
+			existingText = existingText.split(previousGenerated).join("");
+		}
+		const manualOtherLines = [];
+		let currentManualCategory = null;
+		existingText.split(/\r?\n/).forEach(function (line) {
+			const value = line.trim();
+			if (!value) {
+				currentManualCategory = null;
+				return;
+			}
+			const match = value.match(/^(Languages|Armor|Weapons|Tools)\s*:\s*(.*)$/i);
+			if (match) {
+				currentManualCategory = proficiencyCategories.find(function (section) {
+					return section.label.toLowerCase() === match[1].toLowerCase();
+				});
+				addUniqueEntries(currentManualCategory.entries, parseProficiencyEntries(match[2], currentManualCategory.label));
+				return;
+			}
+			if (/^(Skill choices|Other)\s*:/i.test(value)) {
+				currentManualCategory = null;
+				manualOtherLines.push(value);
+				return;
+			}
+			if (currentManualCategory) {
+				addUniqueEntries(currentManualCategory.entries, parseProficiencyEntries(value, currentManualCategory.label));
+				return;
+			}
+			manualOtherLines.push(value);
+		});
 		const proficiencySections = proficiencyCategories.map(function (section) {
 			return section.label + ": " + (section.entries.length > 0 ? section.entries.join(", ") : "None");
 		});
@@ -7948,15 +7998,11 @@ $(function () {
 			proficiencySections.push("Other: " + choiceNotes.join(", "));
 		}
 		const $proficiencies = $("#page1 [name='otherprofs']");
-		let existingText = $proficiencies.val() || "";
-		const previousGenerated = localStorage.getItem("page1_generatedProficiencies")
-			|| localStorage.getItem("page1_racialProficiencies")
-			|| "";
-		while (previousGenerated && existingText.indexOf(previousGenerated) === 0) {
-			existingText = existingText.slice(previousGenerated.length).replace(/^(?:\r?\n)+/, "");
-		}
 		const generatedText = proficiencySections.join("\n");
-		$proficiencies.val(generatedText + (existingText ? "\n\n" + existingText : ""));
+		const uniqueManualOtherLines = [];
+		addUniqueEntries(uniqueManualOtherLines, manualOtherLines);
+		const manualText = uniqueManualOtherLines.join("\n");
+		$proficiencies.val(generatedText + (manualText ? "\n\n" + manualText : ""));
 		localStorage.setItem("page1_generatedProficiencies", generatedText);
 		localStorage.removeItem("page1_racialProficiencies");
 		$proficiencies.trigger("change");
