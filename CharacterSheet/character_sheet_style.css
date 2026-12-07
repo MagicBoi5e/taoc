@@ -948,15 +948,15 @@ form.charsheet main section.combat > div.hitdice .hit-die-total {
 }
 form.charsheet main section.combat > div.hitdice .hit-die-checks {
   display: flex;
-  flex: 0 0 100px;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
   gap: 2px;
-  width: 100px;
   min-width: 0;
 }
 form.charsheet main section.combat > div.hitdice .hit-die-checks input[type=checkbox] {
   box-sizing: border-box;
   appearance: none;
+  flex: 0 0 10px;
   width: 10px;
   height: 10px;
   margin: 0;
@@ -1724,19 +1724,6 @@ form.charsheet main section.features .feature-output-entry .totemic-attunement-c
 }
 form.charsheet main section.features .feature-output-entry .rage-choice select {
   flex: 1 1 120px;
-}
-
-.active {
-  appearance: radio;
-  border: 1px solid black;
-  padding: 15px;
-  border-radius: 10px;
-  height: 15px;
-  width: 15px;
-  background-color: #bbbbbb;
-  background-image: url("assets/inspiration.jpg");
-  background-repeat: no-repeat;
-  background-size: 30px 25px;
 }
 
 table.items input{
@@ -2936,6 +2923,12 @@ form.charsheet main section.combat > div.inspiration > div input {
   cursor: pointer;
   background:
     radial-gradient(circle, #a52f2f 0 24%, transparent 25%),
+    linear-gradient(145deg, #343430, #1b1b19);
+}
+
+form.charsheet main section.combat > div.inspiration > div input:checked {
+  background:
+    radial-gradient(circle, #39a85b 0 24%, transparent 25%),
     linear-gradient(145deg, #343430, #1b1b19);
 }
 

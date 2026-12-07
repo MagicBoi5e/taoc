@@ -3977,13 +3977,15 @@ $(function () {
 	});
 	populateAttackChoices(cantrips);
 	initializeInfusionItemSelects();
+	if (localStorage.getItem("page1_inspiration") === JSON.stringify(" ")) {
+		localStorage.setItem("page1_inspiration", JSON.stringify(false));
+	}
 	$("#page1").saveMyForm(
 		{
 			loadInputs: true,
 		}
 	);
 	renderSpellChoiceRows();
-
 	function alignAbilityScoresWithLowerColumn() {
 		const scores = $("#page1 main .scores");
 		const saves = $("#page1 main .saves");
@@ -7965,7 +7967,15 @@ $(function () {
 				addUniqueEntries(currentManualCategory.entries, parseProficiencyEntries(match[2], currentManualCategory.label));
 				return;
 			}
-			if (/^(Skill choices|Other)\s*:/i.test(value)) {
+			const otherFeatureNote = value.match(/^Other\s*:\s*(.*)$/i);
+			if (otherFeatureNote) {
+				currentManualCategory = null;
+				if (otherFeatureNote[1]) {
+					choiceNotes.push(otherFeatureNote[1]);
+				}
+				return;
+			}
+			if (/^Skill choices\s*:/i.test(value)) {
 				currentManualCategory = null;
 				manualOtherLines.push(value);
 				return;
@@ -7994,9 +8004,9 @@ $(function () {
 		if (selectedSkillChoices.length > 0) {
 			proficiencySections.push("Skill choices: " + selectedSkillChoices.join("; "));
 		}
-		if (choiceNotes.length > 0) {
-			proficiencySections.push("Other: " + choiceNotes.join(", "));
-		}
+		const featureNotes = [];
+		addUniqueEntries(featureNotes, choiceNotes);
+		characterEffects.featureNotes = featureNotes;
 		const $proficiencies = $("#page1 [name='otherprofs']");
 		const generatedText = proficiencySections.join("\n");
 		const uniqueManualOtherLines = [];
@@ -8261,6 +8271,16 @@ $(function () {
 			output.push("");
 		});
 
+		const featureNotes = characterEffects.featureNotes || [];
+		if (featureNotes.length > 0) {
+			output.push("Additional Features & Traits:");
+			output.push("");
+			featureNotes.forEach(function (note) {
+				output.push(note);
+			});
+			output.push("");
+		}
+
 		const activeFeatureEffects = (characterEffects.rageEffects || [])
 			.concat(characterEffects.damageResistanceNotes || []);
 		if (activeFeatureEffects.length > 0) {
@@ -8313,7 +8333,8 @@ $(function () {
 				return;
 			}
 
-			if (line === "Race Features:" || line === "Class Features:" || line === "Subclass Features:" || line === "Rage & Conditional Subclass Effects:") {
+			if (line === "Race Features:" || line === "Class Features:" || line === "Subclass Features:"
+				|| line === "Additional Features & Traits:" || line === "Rage & Conditional Subclass Effects:") {
 				currentSection = line;
 				currentSubclass = "";
 				currentClass = "";
@@ -9817,12 +9838,4 @@ $(function () {
 	updateArmorCalculations();
 	updateAttunementSlots();
 	updateFeatures();
-});
-
-$ (function() {
-	$("#ins1").on("click",function() {  
-		//$(this).css('background-color', 'black');
-		//console.log('!works!');
-		$(this).toggleClass("active");
-		});
 });
