@@ -355,6 +355,7 @@ $(function () {
 	const initialSavedAttackNames = {};
 	const otherAttackNames = [
 		"Beast Bite", "Beast Claws (two attacks)", "Beast Tail", "Battlerager Spiked Armor",
+		"Thunder Gauntlets", "Lightning Launcher",
 		"Soulknife Psychic Blade", "Soulknife Psychic Blade (Bonus Action)",
 		"Starry Form: Archer", "Wildfire Spirit: Flame Seed", "Radiant Sun Bolt", "Halo of Spores",
 		"Dhampir Vampiric Bite", "Aarakocra Talons", "Centaur Hooves", "Leonin Claws",
@@ -1314,6 +1315,9 @@ $(function () {
 		}
 
 		$("#page1").saveMyForm("clearStorage");
+		$("#page1 input[name^='atkbonus'], #page1 input[name^='atkdamage']").each(function () {
+			localStorage.removeItem("page1_" + this.name);
+		});
 		localStorage.removeItem("page1_baseSpeed");
 		localStorage.removeItem("page1_baseSpeedManual");
 		localStorage.removeItem(pointBuyStorageKey);
@@ -5305,26 +5309,29 @@ $(function () {
 		}
 		const attackValues = [attack.name, (attackBonus >= 0 ? "+" : "") + attackBonus, damage];
 		beastRageFeature = attack.feature;
-		let slot = null;
-		for (let index = 1; index <= 5; index++) {
-			const fields = [
-				$("#page1 [name='atkname" + index + "']"),
-				$("#page1 [name='atkbonus" + index + "']"),
-				$("#page1 [name='atkdamage" + index + "']"),
-			];
-			if (fields.every(function (field) { return field.val().trim() === ""; })) {
-				slot = index;
-				fields.forEach(function (field, fieldIndex) {
-					field.val(attackValues[fieldIndex]).trigger("change");
-				});
-				break;
-			}
-		}
+		const attackSelects = $("#page1 select[name^='atkname']");
+		const topSelect = $("#page1 [name='atkname1']");
+		topSelect.val(attack.name).trigger("change");
+		const topFields = [
+			topSelect,
+			$("#page1 [name='atkbonus1']"),
+			$("#page1 [name='atkdamage1']"),
+		];
+		topFields.forEach(function (field, fieldIndex) {
+			field.val(attackValues[fieldIndex]).trigger("change");
+		});
 
-		if (slot === null) {
-			return "No empty attack slot for the Beast Form natural weapon; clear one of the five attack rows.";
-		}
-		localStorage.setItem(rageAttackStorageKey, JSON.stringify({ slot: slot, values: attackValues }));
+		const beastAttackNames = ["Beast Bite", "Beast Claws (two attacks)", "Beast Tail"];
+		attackSelects.each(function () {
+			if (this === topSelect[0] || beastAttackNames.indexOf(this.value) === -1) {
+				return;
+			}
+			const index = Number(this.name.slice("atkname".length));
+			$(this).val("").trigger("change");
+			$("#page1 [name='atkbonus" + index + "'], #page1 [name='atkdamage" + index + "']")
+				.val("").trigger("change");
+		});
+		localStorage.setItem(rageAttackStorageKey, JSON.stringify({ slot: 1, values: attackValues }));
 		return "";
 	}
 
@@ -5980,6 +5987,15 @@ $(function () {
 			addAttack("Beast Bite", "Strength", beastDamage("1d8", "piercing"));
 			addAttack("Beast Claws (two attacks)", "Strength", beastDamage("1d6", "slashing"));
 			addAttack("Beast Tail", "Strength", beastDamage("1d8", "piercing"));
+		}
+		const armorerLevel = subclassLevel("Artificer", "Armorer", 3);
+		if (armorerLevel) {
+			addAttack("Thunder Gauntlets", "Intelligence",
+				formatDamage("1d8", getCantripAbilityModifier("Intelligence"), "thunder")
+					+ " (target has disadvantage on attacks against others until the start of your next turn)");
+			addAttack("Lightning Launcher", "Intelligence",
+				formatDamage("1d6", getCantripAbilityModifier("Intelligence"), "lightning")
+					+ (armorerLevel >= 15 ? " (+1d6 lightning once per turn)" : ""));
 		}
 		const battleragerLevel = subclassLevel("Barbarian", "Path of the Battlerager", 3);
 		if (battleragerLevel && rageActive) {
