@@ -5,7 +5,8 @@ window.srdSpellCatalog = [
     "level": 0,
     "classes": [
       "Sorcerer",
-      "Wizard"
+      "Wizard",
+      "Artificer"
     ]
   },
   {
@@ -82,6 +83,7 @@ window.srdSpellCatalog = [
     "name": "Guidance",
     "level": 0,
     "classes": [
+      "Artificer",
       "Cleric",
       "Druid"
     ]
@@ -90,6 +92,7 @@ window.srdSpellCatalog = [
     "name": "Light",
     "level": 0,
     "classes": [
+      "Artificer",
       "Bard",
       "Cleric",
       "Sorcerer",
@@ -100,6 +103,7 @@ window.srdSpellCatalog = [
     "name": "Mage Hand",
     "level": 0,
     "classes": [
+      "Artificer",
       "Bard",
       "Sorcerer",
       "Warlock",
@@ -110,6 +114,7 @@ window.srdSpellCatalog = [
     "name": "Mending",
     "level": 0,
     "classes": [
+      "Artificer",
       "Bard",
       "Cleric",
       "Druid",
@@ -121,6 +126,7 @@ window.srdSpellCatalog = [
     "name": "Message",
     "level": 0,
     "classes": [
+      "Artificer",
       "Bard",
       "Sorcerer",
       "Wizard"
@@ -140,6 +146,7 @@ window.srdSpellCatalog = [
     "name": "Poison Spray",
     "level": 0,
     "classes": [
+      "Artificer",
       "Druid",
       "Sorcerer",
       "Warlock",
@@ -167,6 +174,7 @@ window.srdSpellCatalog = [
     "name": "Ray of Frost",
     "level": 0,
     "classes": [
+      "Artificer",
       "Sorcerer",
       "Wizard"
     ]
@@ -175,6 +183,7 @@ window.srdSpellCatalog = [
     "name": "Resistance",
     "level": 0,
     "classes": [
+      "Artificer",
       "Cleric",
       "Druid"
     ]
@@ -197,6 +206,7 @@ window.srdSpellCatalog = [
     "name": "Shocking Grasp",
     "level": 0,
     "classes": [
+      "Artificer",
       "Sorcerer",
       "Wizard"
     ]
@@ -205,6 +215,7 @@ window.srdSpellCatalog = [
     "name": "Spare the Dying",
     "level": 0,
     "classes": [
+      "Artificer",
       "Cleric"
     ]
   },
@@ -219,6 +230,7 @@ window.srdSpellCatalog = [
     "name": "Thorn Whip",
     "level": 0,
     "classes": [
+      "Artificer",
       "Druid"
     ]
   },

@@ -50,21 +50,20 @@ $(function () {
 		"Create Bonfire": { saveAbility: "Dexterity", die: "d8", damageType: "fire", scalesWithLevel: true, classes: ["Artificer", "Druid", "Sorcerer", "Warlock", "Wizard"] },
 		"Eldritch Blast": { attack: true, die: "d10", damageType: "force", beams: true, classes: ["Warlock"] },
 		"Fire Bolt": { attack: true, die: "d10", damageType: "fire", scalesWithLevel: true, classes: ["Artificer", "Sorcerer", "Wizard"] },
-		"Frostbite": { saveAbility: "Constitution", die: "d6", damageType: "cold", scalesWithLevel: true, classes: ["Artificer", "Bard", "Druid", "Sorcerer", "Warlock", "Wizard"] },
+		"Frostbite": { saveAbility: "Constitution", die: "d6", damageType: "cold", scalesWithLevel: true, classes: ["Artificer", "Druid", "Sorcerer", "Warlock", "Wizard"] },
 		"Green-Flame Blade": { weaponAttack: true, damageType: "fire", classes: ["Artificer", "Sorcerer", "Warlock", "Wizard"] },
 		"Infestation": { saveAbility: "Constitution", die: "d6", damageType: "poison", scalesWithLevel: true, classes: ["Druid", "Sorcerer", "Warlock", "Wizard"] },
 		"Lightning Lure": { saveAbility: "Strength", die: "d8", damageType: "lightning", scalesWithLevel: true, classes: ["Artificer", "Sorcerer", "Warlock", "Wizard"] },
 		"Magic Stone": { attack: true, die: "d6", damageType: "bludgeoning", addAbilityDamage: true, classes: ["Artificer", "Druid", "Warlock"] },
 		"Mind Sliver": { saveAbility: "Intelligence", die: "d6", damageType: "psychic", scalesWithLevel: true, classes: ["Sorcerer", "Warlock", "Wizard"] },
 		"Poison Spray": { saveAbility: "Constitution", die: "d12", damageType: "poison", scalesWithLevel: true, classes: ["Artificer", "Druid", "Sorcerer", "Warlock", "Wizard"] },
-		"Produce Flame": { attack: true, die: "d8", damageType: "fire", scalesWithLevel: true, classes: ["Druid"] },
 		"Primal Savagery": { attack: true, die: "d10", damageType: "acid", scalesWithLevel: true, classes: ["Druid"] },
+		"Produce Flame": { attack: true, die: "d8", damageType: "fire", scalesWithLevel: true, classes: ["Druid"] },
 		"Ray of Frost": { attack: true, die: "d8", damageType: "cold", scalesWithLevel: true, classes: ["Artificer", "Sorcerer", "Wizard"] },
 		"Sacred Flame": { saveAbility: "Dexterity", die: "d8", damageType: "radiant", scalesWithLevel: true, classes: ["Cleric"] },
-		"Sapping Sting": { saveAbility: "Constitution", die: "d4", damageType: "necrotic", scalesWithLevel: true, classes: ["Wizard"] },
 		"Shocking Grasp": { attack: true, die: "d8", damageType: "lightning", scalesWithLevel: true, classes: ["Artificer", "Sorcerer", "Wizard"] },
 		"Sword Burst": { saveAbility: "Dexterity", die: "d6", damageType: "force", scalesWithLevel: true, classes: ["Artificer", "Sorcerer", "Warlock", "Wizard"] },
-		"Thorn Whip": { attack: true, die: "d6", damageType: "piercing", scalesWithLevel: true, classes: ["Artificer", "Druid", "Ranger"] },
+		"Thorn Whip": { attack: true, die: "d6", damageType: "piercing", scalesWithLevel: true, classes: ["Artificer", "Druid"] },
 		"Thunderclap": { saveAbility: "Constitution", die: "d6", damageType: "thunder", scalesWithLevel: true, classes: ["Artificer", "Bard", "Druid", "Sorcerer", "Warlock", "Wizard"] },
 		"Toll the Dead": { saveAbility: "Wisdom", die: "d8", missingHitPointsDie: "d12", damageType: "necrotic", scalesWithLevel: true, classes: ["Cleric", "Warlock", "Wizard"] },
 		"Vicious Mockery": { saveAbility: "Wisdom", die: "d4", damageType: "psychic", scalesWithLevel: true, classes: ["Bard"] },
@@ -169,6 +168,52 @@ $(function () {
 		return sourceClasses;
 	}
 
+	function getFightingStyleCantripGrants() {
+		const grants = new Map();
+		Object.keys(fightingStyleCantripSources).forEach(function (styleName) {
+			const source = fightingStyleCantripSources[styleName];
+			if (selectedFightingStyles[source.choiceKey] !== styleName
+				|| getActiveFightingStyleClassLevel(source.className) < 2) {
+				return;
+			}
+			const eligibleNames = new Set(getSrdSpellCatalog().filter(function (spell) {
+				return spell.level === 0 && spell.classes.indexOf(source.cantripClass) !== -1;
+			}).map(function (spell) {
+				return spell.name.toLowerCase();
+			}));
+			const choices = fightingStyleSpellChoices[source.choiceKey];
+			if (!Array.isArray(choices)) {
+				return;
+			}
+			choices.forEach(function (name) {
+				if (typeof name !== "string" || !eligibleNames.has(name.toLowerCase())) {
+					return;
+				}
+				const key = name.toLowerCase();
+				const classes = grants.get(key) || [];
+				if (classes.indexOf(source.className) === -1) {
+					classes.push(source.className);
+				}
+				grants.set(key, classes);
+			});
+		});
+		return grants;
+	}
+
+	function getActiveFightingStyleClassLevel(className) {
+		let level = 0;
+		$("#page1 .class-pair").each(function () {
+			if ($(this).find(".class-name-input").val().trim().toLowerCase() !== className.toLowerCase()) {
+				return;
+			}
+			const classLevel = Number($(this).find(".class-level-input").val());
+			if (Number.isInteger(classLevel) && classLevel >= 1 && classLevel <= 20) {
+				level = Math.max(level, classLevel);
+			}
+		});
+		return level;
+	}
+
 	function getExplicitlyGrantedSpellNames() {
 		const granted = new Set();
 		const collectValue = function (value) {
@@ -194,6 +239,9 @@ $(function () {
 				collectValue(mentorSpellChoices[key]);
 			}
 		});
+		getFightingStyleCantripGrants().forEach(function (_, name) {
+			granted.add(name);
+		});
 		return granted;
 	}
 
@@ -211,6 +259,13 @@ $(function () {
 			Warlock: "Charisma",
 		};
 		const abilities = [];
+		const fightingStyleSources = getFightingStyleCantripGrants().get(spell.name.toLowerCase()) || [];
+		fightingStyleSources.forEach(function (className) {
+			if (sourceClasses.has(className) && abilityByClass[className]
+				&& abilities.indexOf(abilityByClass[className]) === -1) {
+				abilities.push(abilityByClass[className]);
+			}
+		});
 		for (let index = 0; index < spell.classes.length; index++) {
 			const className = spell.classes[index];
 			if (sourceClasses.has(className) && abilityByClass[className]) {
@@ -545,6 +600,8 @@ $(function () {
 
 	const talentStorageKey = "taoc_selected_talents";
 	const fightingStyleStorageKey = "page1_fightingStyleChoices";
+	const fightingStyleSpellChoiceStorageKey = "page1_fightingStyleSpellChoices";
+	const manualProficiencyCategoriesStorageKey = "page1_manualProficiencyCategories";
 	const featureChoiceStorageKey = "page1_featureChoiceSelections";
 	const fightingStyleChoices = {
 		"Archery": {
@@ -600,6 +657,18 @@ $(function () {
 			description: "Unarmed strikes deal 1d6 damage, or 1d8 if both hands are free; deal 1d4 to a grappled creature at the start of your turn.",
 		},
 	};
+	const fightingStyleCantripSources = {
+		"Druidic Warrior": {
+			choiceKey: "class:Ranger:fighting-style",
+			className: "Ranger",
+			cantripClass: "Druid",
+		},
+		"Blessed Warrior": {
+			choiceKey: "class:Paladin:fighting-style",
+			className: "Paladin",
+			cantripClass: "Cleric",
+		},
+	};
 
 	function readFightingStyleChoices() {
 		const storedChoices = localStorage.getItem(fightingStyleStorageKey);
@@ -620,6 +689,25 @@ $(function () {
 	}
 
 	const selectedFightingStyles = readFightingStyleChoices();
+	function readFightingStyleSpellChoices() {
+		const storedChoices = localStorage.getItem(fightingStyleSpellChoiceStorageKey);
+		if (storedChoices === null) {
+			return {};
+		}
+
+		try {
+			const parsedChoices = JSON.parse(storedChoices);
+			if (parsedChoices && typeof parsedChoices === "object" && !Array.isArray(parsedChoices)) {
+				return parsedChoices;
+			}
+			console.error("Unable to restore fighting style cantrip choices: saved data is not an object.");
+		} catch (error) {
+			console.error("Unable to restore fighting style cantrip choices.", error);
+		}
+		return {};
+	}
+
+	const fightingStyleSpellChoices = readFightingStyleSpellChoices();
 	function readFeatureChoiceSelections() {
 		const storedChoices = localStorage.getItem(featureChoiceStorageKey);
 		if (storedChoices === null) {
@@ -640,6 +728,48 @@ $(function () {
 
 	const featureChoiceSelections = readFeatureChoiceSelections();
 
+	function createFightingStyleCantripChoices(control, choiceKey, styleName) {
+		const source = fightingStyleCantripSources[styleName];
+		if (!source) {
+			return;
+		}
+		const savedChoices = Array.isArray(fightingStyleSpellChoices[choiceKey])
+			? fightingStyleSpellChoices[choiceKey]
+			: [];
+		const options = getSrdSpellCatalog().filter(function (spell) {
+			return spell.level === 0 && spell.classes.indexOf(source.cantripClass) !== -1;
+		});
+		const choices = $("<div>", { class: "feature-choice-control fighting-style-cantrip-choices" })
+			.appendTo(control);
+		$("<div>", {
+			class: "feature-choice-label",
+			text: source.cantripClass + " cantrips (choose two)",
+		}).appendTo(choices);
+		for (let index = 0; index < 2; index++) {
+			const slot = $("<label>", { class: "feature-choice-slot" }).appendTo(choices);
+			$("<span>", {
+				class: "feature-choice-slot-label",
+				text: "Cantrip " + (index + 1),
+			}).appendTo(slot);
+			const select = $("<select>", {
+				"aria-label": styleName + " cantrip " + (index + 1),
+				"data-fighting-style-cantrip-key": choiceKey,
+				"data-fighting-style-cantrip-index": index,
+			}).appendTo(slot);
+			$("<option>", { value: "", text: "Choose a cantrip" }).appendTo(select);
+			options.forEach(function (spell) {
+				$("<option>", {
+					value: spell.name,
+					text: spell.name,
+					disabled: savedChoices.some(function (name, selectedIndex) {
+						return selectedIndex !== index && name === spell.name;
+					}) && savedChoices[index] !== spell.name,
+				}).appendTo(select);
+			});
+			select.val(savedChoices[index] || "");
+		}
+	}
+
 	function createFightingStyleControl(choiceKey, source) {
 		const control = $("<div>", { class: "fighting-style-choice" });
 		const select = $("<select>", {
@@ -649,6 +779,10 @@ $(function () {
 		$("<option>", { value: "", text: "Choose fighting style" }).appendTo(select);
 
 		const selectedStyle = selectedFightingStyles[choiceKey];
+		const validSelectedStyle = Object.prototype.hasOwnProperty.call(fightingStyleChoices, selectedStyle)
+			&& fightingStyleChoices[selectedStyle].sources.indexOf(source) !== -1
+			? selectedStyle
+			: "";
 		const unavailableStyles = Object.keys(selectedFightingStyles).reduce(function (styles, key) {
 			if (key !== choiceKey && selectedFightingStyles[key]) {
 				styles.push(selectedFightingStyles[key]);
@@ -666,17 +800,15 @@ $(function () {
 				disabled: unavailableStyles.indexOf(styleName) !== -1 && selectedStyle !== styleName,
 			}).appendTo(select);
 		});
-		select.val(Object.prototype.hasOwnProperty.call(fightingStyleChoices, selectedStyle)
-			&& fightingStyleChoices[selectedStyle].sources.indexOf(source) !== -1
-			? selectedStyle
-			: "");
+		select.val(validSelectedStyle);
 		$("<div>", {
 			class: "fighting-style-description",
-			text: fightingStyleChoices[selectedStyle] && fightingStyleChoices[selectedStyle].sources.indexOf(source) !== -1
-				? fightingStyleChoices[selectedStyle].description
+			text: validSelectedStyle
+				? fightingStyleChoices[validSelectedStyle].description
 				: "Choose a fighting style.",
 			"aria-live": "polite",
 		}).appendTo(control);
+		createFightingStyleCantripChoices(control, choiceKey, validSelectedStyle);
 		return control;
 	}
 
@@ -1315,8 +1447,12 @@ $(function () {
 		}
 
 		$("#page1").saveMyForm("clearStorage");
+		$("#page1 [data-weapon-attack-mode], #page1 [data-weapon-infusion]").each(function () {
+			localStorage.removeItem("page1_" + this.name);
+		});
 		$("#page1 input[name^='atkbonus'], #page1 input[name^='atkdamage']").each(function () {
 			localStorage.removeItem("page1_" + this.name);
+			localStorage.removeItem("page1_manual_" + this.name);
 		});
 		localStorage.removeItem("page1_baseSpeed");
 		localStorage.removeItem("page1_baseSpeedManual");
@@ -1328,15 +1464,28 @@ $(function () {
 		localStorage.removeItem(mentorRoleStorageKey);
 		localStorage.removeItem(mentorSpellStorageKey);
 		localStorage.removeItem(attackBonusBaseStorageKey);
+		localStorage.removeItem("page1_attackBonusBaseEffectsVersion");
 		localStorage.removeItem(skillChoiceStorageKey);
 		localStorage.removeItem(manualSkillProficiencyStorageKey);
 		localStorage.removeItem(fightingStyleStorageKey);
+		localStorage.removeItem(fightingStyleSpellChoiceStorageKey);
+		localStorage.removeItem(manualProficiencyCategoriesStorageKey);
 		localStorage.removeItem(featureChoiceStorageKey);
 		localStorage.removeItem(spellSlotUsageStorageKey);
 		localStorage.removeItem("page1_manualAttunementSlots");
 		localStorage.removeItem(maxHpStorageKey);
 		localStorage.removeItem("page1_racialProficiencies");
 		localStorage.removeItem("page1_generatedProficiencies");
+		const characterStorageKeys = [];
+		for (let index = 0; index < localStorage.length; index++) {
+			const key = localStorage.key(index);
+			if (key && (key.indexOf("page1_") === 0 || key === "elementList_page1")) {
+				characterStorageKeys.push(key);
+			}
+		}
+		characterStorageKeys.forEach(function (key) {
+			localStorage.removeItem(key);
+		});
 		window.location.reload();
 	});
 
@@ -2910,16 +3059,144 @@ $(function () {
 		return String(attackBonusBaseValues[input.name] || "");
 	}
 
+	function isManualAttackValue(inputName) {
+		return localStorage.getItem("page1_manual_" + inputName) === "true";
+	}
+
+	function addAttackDamageBonuses(damage, isSpellDamage) {
+		const text = String(damage || "");
+		const match = text.match(/^(.+?)\s+(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)(.*)$/i);
+		if (!match) {
+			return text;
+		}
+		const damageType = match[2].toLowerCase();
+		const proficiencyBonus = Number($("#page1 [name='proficiencybonus']").val()) || 0;
+		const isPhysicalDamage = ["bludgeoning", "piercing", "slashing"].indexOf(damageType) !== -1;
+		const physicalBonus = isPhysicalDamage
+			? (Number(characterEffects.physicalDamageBonus) || 0)
+				+ (characterEffects.halfProficiencyToPhysicalDamage ? Math.ceil(proficiencyBonus / 2) : 0)
+			: 0;
+		const spellBonus = isSpellDamage
+			? (Number(characterEffects.spellDamageBonus) || 0)
+				+ (characterEffects.halfProficiencyToSpellDamage ? Math.ceil(proficiencyBonus / 2) : 0)
+			: 0;
+		const totalBonus = physicalBonus + spellBonus;
+		if (!totalBonus) {
+			return text;
+		}
+		const bonusText = totalBonus > 0 ? " + " + totalBonus : " - " + Math.abs(totalBonus);
+		if (isSpellDamage && damageType === "force") {
+			const beamMatch = text.match(/^(\d+)\s+x\s+\((.+?)\s+force\)$/i);
+			if (beamMatch) {
+				return beamMatch[1] + " x (" + beamMatch[2] + bonusText + " force)";
+			}
+		}
+		return match[1] + bonusText + " " + match[2] + match[3];
+	}
+
+	function applyCantripDamageBonuses(select) {
+		const option = select.selectedOptions[0];
+		if (!option || !option.dataset.cantripName) {
+			return;
+		}
+		const cantrip = getCantripRule(option.dataset.cantripName);
+		if (!cantrip || cantrip.rule.buff) {
+			return;
+		}
+		const fieldIndex = select.name.slice("atkname".length);
+		if (isManualAttackValue("atkdamage" + fieldIndex)) {
+			return;
+		}
+		const damageField = $("#page1 [name='atkdamage" + fieldIndex + "']");
+		damageField.val(addAttackDamageBonuses(damageField.val(), true)).trigger("change");
+	}
+
 	function updateCalculatedAttackBonuses() {
 		const mentorBonus = Number(characterEffects.attackBonus) || 0;
+		const featureAttackDefinitions = getFeatureAttackDefinitions();
+		const meleeSpellAttackNames = ["booming blade", "green-flame blade", "primal savagery", "shocking grasp"];
+		const spellAttackBonus = Number(characterEffects.spellAttackBonus) || 0;
+		renderWeaponAttackControls(getWeaponFeatureContext());
+		const baseEffectsVersionKey = "page1_attackBonusBaseEffectsVersion";
+		if (localStorage.getItem(baseEffectsVersionKey) !== "2") {
+			$("#page1 input[name^='atkbonus']").each(function () {
+				if (isManualAttackValue(this.name)) {
+					return;
+				}
+				const select = $(this).closest("tr").find("select[name^='atkname']")[0];
+				const option = select && select.selectedOptions[0];
+				let hasSpellAttackBonus = false;
+				if (option && option.dataset.cantripName) {
+					const cantrip = getCantripRule(option.dataset.cantripName);
+					hasSpellAttackBonus = !!(cantrip && cantrip.rule.attack);
+				} else if (option && option.dataset.featureAttackName) {
+					const featureAttack = featureAttackDefinitions.find(function (attack) {
+						return attack.name === option.dataset.featureAttackName;
+					});
+					hasSpellAttackBonus = !!(featureAttack && featureAttack.spellAttack);
+				}
+				if (!hasSpellAttackBonus) {
+					return;
+				}
+				const baseValue = getAttackBonusBaseValue(this);
+				const match = baseValue.trim().match(/^([+-]?\d+)(.*)$/);
+				if (match) {
+					const adjustedBase = Number(match[1]) - spellAttackBonus;
+					attackBonusBaseValues[this.name] = (adjustedBase > 0 ? "+" : "") + adjustedBase + match[2];
+				}
+			});
+			localStorage.setItem(attackBonusBaseStorageKey, JSON.stringify(attackBonusBaseValues));
+			localStorage.setItem(baseEffectsVersionKey, "2");
+		}
 		$("#page1 input[name^='atkbonus']").each(function () {
+			if (isManualAttackValue(this.name)) {
+				return;
+			}
 			const baseValue = getAttackBonusBaseValue(this);
 			const match = baseValue.trim().match(/^([+-]?\d+)(.*)$/);
 			if (!match) {
 				$(this).val(baseValue);
 				return;
 			}
-			const adjustedBonus = Number(match[1]) + mentorBonus;
+			const select = $(this).closest("tr").find("select[name^='atkname']")[0];
+			const selectedOption = select && select.selectedOptions[0];
+			let attackType = "";
+			let isSpellAttack = false;
+			let isRangedWeapon = false;
+			let weaponInfusionAttackBonus = 0;
+			if (select && getWeaponOption(select)) {
+				const weaponOption = getWeaponOption(select);
+				const weaponCategory = getWeaponCategory(weaponOption);
+				const weaponProperties = getWeaponProperties(weaponOption);
+				const isThrownWeapon = weaponProperties.some(function (property) { return /^Thrown\b/i.test(property); });
+				isRangedWeapon = weaponCategory === "ranged";
+				weaponInfusionAttackBonus = getWeaponInfusionBonuses(select).attack;
+				attackType = getWeaponAttackFlag(select, "thrown-attack") && isThrownWeapon
+					? "ranged"
+					: weaponCategory;
+			} else if (selectedOption && selectedOption.dataset.cantripName) {
+				const cantrip = getCantripRule(selectedOption.dataset.cantripName);
+				if (cantrip && (cantrip.rule.attack || cantrip.rule.weaponAttack)) {
+					attackType = cantrip.rule.attackType
+						|| (meleeSpellAttackNames.indexOf(cantrip.name.toLowerCase()) !== -1 ? "melee" : "ranged");
+					isSpellAttack = !!cantrip.rule.attack;
+				}
+			} else if (selectedOption && selectedOption.dataset.featureAttackName) {
+				const featureAttack = featureAttackDefinitions.find(function (attack) {
+					return attack.name === selectedOption.dataset.featureAttackName;
+				});
+				if (featureAttack && !featureAttack.saveAbility) {
+					attackType = featureAttack.attackType || "melee";
+					isSpellAttack = featureAttack.spellAttack;
+				}
+			}
+			const attackTypeBonus = attackType === "ranged"
+				? Number(characterEffects.rangedAttackBonus) || 0
+				: attackType === "melee" ? Number(characterEffects.meleeAttackBonus) || 0 : 0;
+			const archeryBonus = isRangedWeapon && hasActiveFightingStyle("Archery") ? 2 : 0;
+			const spellBonus = isSpellAttack ? spellAttackBonus : 0;
+			const adjustedBonus = Number(match[1]) + mentorBonus + attackTypeBonus
+				+ archeryBonus + spellBonus + weaponInfusionAttackBonus;
 			$(this).val((adjustedBonus > 0 ? "+" : "") + adjustedBonus + match[2]);
 		});
 	}
@@ -3234,11 +3511,6 @@ $(function () {
 
 		"Bard": {
 			spellcasting: { type: "fullCaster", ability: "Charisma" },
-			cantrips: [
-				"Blade Ward", "Dancing Lights", "Friends", "Light", "Mage Hand",
-				"Mending", "Message", "Minor Illusion", "Prestidigitation",
-				"True Strike", "Vicious Mockery",
-			],
 			savingThrows: ["Dexterity", "Charisma"],
 
 			features: {
@@ -3329,10 +3601,6 @@ $(function () {
 
 		"Cleric": {
 			spellcasting: { type: "fullCaster", ability: "Wisdom" },
-			cantrips: [
-				"Guidance", "Light", "Mending", "Resistance", "Sacred Flame",
-				"Spare the Dying", "Thaumaturgy",
-			],
 			savingThrows: ["Wisdom", "Charisma"],
 
 			features: {
@@ -3417,10 +3685,6 @@ $(function () {
 
 		"Druid": {
 			spellcasting: { type: "fullCaster", ability: "Wisdom" },
-			cantrips: [
-				"Druidcraft", "Guidance", "Mending", "Poison Spray", "Produce Flame",
-				"Resistance", "Shillelagh", "Thorn Whip",
-			],
 			savingThrows: ["Intelligence", "Wisdom"],
 
 			features: {
@@ -3768,12 +4032,6 @@ $(function () {
 
 		"Sorcerer": {
 			spellcasting: { type: "fullCaster", ability: "Charisma" },
-			cantrips: [
-				"Acid Splash", "Blade Ward", "Chill Touch", "Dancing Lights",
-				"Fire Bolt", "Friends", "Light", "Mage Hand", "Mending", "Message",
-				"Minor Illusion", "Poison Spray", "Prestidigitation", "Ray of Frost",
-				"Shocking Grasp", "True Strike",
-			],
 			savingThrows: ["Constitution", "Charisma"],
 
 			features: {
@@ -3823,10 +4081,6 @@ $(function () {
 
 		"Warlock": {
 			spellcasting: { type: "pactCaster", ability: "Charisma" },
-			cantrips: [
-				"Blade Ward", "Chill Touch", "Eldritch Blast", "Friends", "Mage Hand",
-				"Minor Illusion", "Poison Spray", "Prestidigitation", "True Strike",
-			],
 			savingThrows: ["Wisdom", "Charisma"],
 
 			features: {
@@ -3868,12 +4122,6 @@ $(function () {
 
 		"Wizard": {
 			spellcasting: { type: "fullCaster", ability: "Intelligence" },
-			cantrips: [
-				"Acid Splash", "Blade Ward", "Chill Touch", "Dancing Lights",
-				"Fire Bolt", "Friends", "Light", "Mage Hand", "Mending", "Message",
-				"Minor Illusion", "Poison Spray", "Prestidigitation", "Ray of Frost",
-				"Shocking Grasp", "True Strike",
-			],
 			savingThrows: ["Intelligence", "Wisdom"],
 
 			features: {
@@ -3910,11 +4158,6 @@ $(function () {
 
 		"Artificer": {
 			spellcasting: { type: "artiCaster", ability: "Intelligence" },
-			cantrips: [
-				"Guidance", "Light", "Mage Hand", "Mending", "Message", "Poison Spray",
-				"Ray of Frost", "Resistance", "Shocking Grasp", "Spare the Dying",
-				"Thorn Whip",
-			],
 			savingThrows: ["Constitution", "Intelligence"],
 
 			features: {
@@ -3962,13 +4205,10 @@ $(function () {
 		},
 	};
 
-	const cantrips = [];
-	Object.keys(classRules).forEach(function (className) {
-		(classRules[className].cantrips || []).forEach(function (cantrip) {
-			if (cantrips.indexOf(cantrip) === -1) {
-				cantrips.push(cantrip);
-			}
-		});
+	const cantrips = getSrdSpellCatalog().filter(function (spell) {
+		return spell.level === 0;
+	}).map(function (spell) {
+		return spell.name;
 	});
 	featureChoiceRules.forEach(function (rule) {
 		if (rule.id === "warlock-tome-cantrips") {
@@ -5443,9 +5683,11 @@ $(function () {
 			? "Wizard"
 			: entry.className;
 		const hasEligibleClass = cantrip.rule.classes.indexOf(sourceClass) !== -1;
+		const fightingStyleSources = getFightingStyleCantripGrants().get(cantrip.name.toLowerCase()) || [];
+		const hasFightingStyleCantrip = fightingStyleSources.indexOf(entry.className) !== -1;
 		const hasTomeCantrip = entry.className === "Warlock"
 			&& (featureChoiceSelections["class:Warlock:warlock-pact-boon"] || []).indexOf("Pact of the Tome") !== -1;
-		return hasEligibleClass || hasTomeCantrip;
+		return hasEligibleClass || hasFightingStyleCantrip || hasTomeCantrip;
 	}
 
 	function getCantripDamage(name, characterLevel, abilityModifier) {
@@ -5504,7 +5746,6 @@ $(function () {
 		const abilityModifier = getCantripAbilityModifier(ability);
 		const proficiencyBonus = Number($("#page1 [name='proficiencybonus']").val()) || 0;
 		const saveBonus = Number(characterEffects.spellSaveBonus) || 0;
-		const spellAttackBonus = Number(characterEffects.spellAttackBonus) || 0;
 		const fieldIndex = select.name.slice("atkname".length);
 		const hitField = $("#page1 [name='atkbonus" + fieldIndex + "']");
 		const damageField = $("#page1 [name='atkdamage" + fieldIndex + "']");
@@ -5513,27 +5754,31 @@ $(function () {
 			const dc = 8 + proficiencyBonus + abilityModifier + saveBonus;
 			hitValue = "DC " + dc + " (" + cantrip.rule.saveAbility.slice(0, 3).toUpperCase() + ")";
 		} else if (cantrip.rule.attack) {
-			const attackBonus = proficiencyBonus + abilityModifier + spellAttackBonus;
+			const attackBonus = proficiencyBonus + abilityModifier;
 			hitValue = (attackBonus >= 0 ? "+" : "") + attackBonus;
 		}
 		if (cantrip.rule.buff) {
 			hitValue = "—";
 		}
 		const baseAttackValue = cantrip.rule.attack
-			? (proficiencyBonus + abilityModifier + spellAttackBonus)
+			? (proficiencyBonus + abilityModifier)
 			: null;
-		if (baseAttackValue !== null) {
-			hitField.val((baseAttackValue >= 0 ? "+" : "") + baseAttackValue).trigger("change");
-		} else {
-			hitField.val(hitValue).trigger("change");
+		if (!isManualAttackValue(hitField[0].name)) {
+			if (baseAttackValue !== null) {
+				hitField.val((baseAttackValue >= 0 ? "+" : "") + baseAttackValue).trigger("change");
+			} else {
+				hitField.val(hitValue).trigger("change");
+			}
 		}
-		damageField.val(cantrip.rule.buff
-			? "Buff: clubs and quarterstaffs use 1d8 bludgeoning and your spellcasting ability"
-			: getCantripDamage(
-				cantrip.name,
-				Math.max(1, getTotalClassLevels()),
-				abilityModifier
-			)).trigger("change");
+		if (!isManualAttackValue(damageField[0].name)) {
+			damageField.val(cantrip.rule.buff
+				? "Buff: clubs and quarterstaffs use 1d8 bludgeoning and your spellcasting ability"
+				: getCantripDamage(
+					cantrip.name,
+					Math.max(1, getTotalClassLevels()),
+					abilityModifier
+				)).trigger("change");
+		}
 	}
 
 	function refreshCantripAttackChoices(entries) {
@@ -5608,18 +5853,13 @@ $(function () {
 				if (matchingOption) {
 					select.dataset.cantripValuesFilled = "true";
 					applyCantripAttackValues(select);
+					applyCantripDamageBonuses(select);
 				} else if (previousSelection || savedSelection || getCantripRule(savedName)) {
-					delete select.dataset.cantripValuesFilled;
-					const fieldIndex = select.name.slice("atkname".length);
-					$("#page1 [name='atkbonus" + fieldIndex + "'], #page1 [name='atkdamage" + fieldIndex + "']")
-						.val("").trigger("change");
+					clearAutoAttackValues(select);
 				}
 			} else if (previousSelection || savedSelection || getCantripRule(savedName)) {
 				select.value = "";
-				delete select.dataset.cantripValuesFilled;
-				const fieldIndex = select.name.slice("atkname".length);
-				$("#page1 [name='atkbonus" + fieldIndex + "'], #page1 [name='atkdamage" + fieldIndex + "']")
-					.val("").trigger("change");
+				clearAutoAttackValues(select);
 			}
 		});
 		const hasShillelagh = listedCantrips.some(function (cantrip) { return cantrip.name === "Shillelagh"; });
@@ -5680,17 +5920,37 @@ $(function () {
 	}
 
 	function getWeaponAttackControls(select) {
-		let controls = $(select).siblings(".weapon-attack-options");
+		let controls = $(select).closest("tr").find("[data-weapon-controls] > .weapon-attack-options");
 		if (controls.length) {
 			return controls;
 		}
-		controls = $("<div>", { class: "weapon-attack-options" }).insertAfter(select);
+		controls = $("<div>", { class: "weapon-attack-options" })
+			.appendTo($(select).closest("tr").find("[data-weapon-controls]"));
 		const slot = select.name.slice("atkname".length);
+		const modeName = "atk-mode-" + slot;
+		let selectedMode = localStorage.getItem("page1_" + modeName);
+		if (selectedMode === null) {
+			selectedMode = localStorage.getItem("page1_atk-thrown-attack-" + slot) === "true"
+				? "thrown"
+				: localStorage.getItem("page1_atk-off-hand-" + slot) === "true" ? "off-hand" : "";
+			if (selectedMode) {
+				localStorage.setItem("page1_" + modeName, selectedMode);
+			}
+		}
+		localStorage.removeItem("page1_atk-thrown-attack-" + slot);
+		localStorage.removeItem("page1_atk-off-hand-" + slot);
+		const modeSelect = $("<select>", {
+			name: modeName,
+			"aria-label": "Attack mode " + slot,
+			"data-weapon-attack-mode": "true",
+		}).appendTo(controls);
+		$("<option>", { value: "", text: "Mode" }).appendTo(modeSelect);
 		[
 			["hex-warrior", "Hex Warrior weapon"],
 			["pact-weapon", "Pact weapon"],
 			["kensei-weapon", "Kensei weapon"],
 			["magic-weapon", "Magic weapon"],
+			["dueling", "Dueling (+2 damage)"],
 		].forEach(function (feature) {
 			const name = "atk-" + feature[0] + "-" + slot;
 			const checkbox = $("<input>", {
@@ -5703,11 +5963,152 @@ $(function () {
 		return controls;
 	}
 
+	function getWeaponInfusionControl(select) {
+		const cell = $(select).closest("tr").find("[data-infusion-controls]");
+		let infusionSelect = cell.find("[data-weapon-infusion]");
+		if (infusionSelect.length) {
+			return infusionSelect;
+		}
+		const slot = select.name.slice("atkname".length);
+		infusionSelect = $("<select>", {
+			name: "atk-infusion-" + slot,
+			"aria-label": "Weapon infusion " + slot,
+			"data-weapon-infusion": "true",
+		}).appendTo(cell);
+		$("<option>", { value: "", text: "Infusion" }).appendTo(infusionSelect);
+		infusionSelect.val(localStorage.getItem("page1_" + infusionSelect.attr("name")) || "");
+		return infusionSelect;
+	}
+
+	function getWeaponAttackMode(select) {
+		return getWeaponAttackControls(select).find("[data-weapon-attack-mode]").val() || "";
+	}
+
+	function getActiveWeaponInfusions() {
+		const activeInfusions = new Set();
+		$("#page1 select[name^='magic-artificer-infusion-item-'], #page1 select[name^='magic-expert-infusion-item-']")
+			.each(function () {
+				const name = $(this).val();
+				if (name) {
+					activeInfusions.add(name.toLowerCase());
+				}
+			});
+		$("#page1 input[name^='magic-borrowed-infusion-']").each(function () {
+			const name = $(this).val().trim();
+			if (name) {
+				activeInfusions.add(name.toLowerCase());
+			}
+		});
+		return activeInfusions;
+	}
+
+	function getApplicableWeaponInfusions(option) {
+		if (!option) {
+			return [];
+		}
+		const properties = getWeaponProperties(option);
+		const activeInfusions = getActiveWeaponInfusions();
+		return ["Enhanced Weapon", "Radiant Weapon", "Repeating Shot", "Returning Weapon"].filter(function (name) {
+			if (!activeInfusions.has(name.toLowerCase())) {
+				return false;
+			}
+			if (name === "Repeating Shot") {
+				return properties.some(function (property) { return /^Ammunition\b/i.test(property); });
+			}
+			if (name === "Returning Weapon") {
+				return properties.some(function (property) { return /^Thrown\b/i.test(property); });
+			}
+			return true;
+		});
+	}
+
+	function getSelectedWeaponInfusion(select) {
+		const option = getWeaponOption(select);
+		const name = getWeaponInfusionControl(select).val();
+		return getApplicableWeaponInfusions(option).indexOf(name) !== -1 ? name : "";
+	}
+
+	function getWeaponInfusionBonuses(select) {
+		const infusion = getSelectedWeaponInfusion(select);
+		if (!infusion) {
+			return { attack: 0, damage: 0, magical: false };
+		}
+		if (infusion === "Enhanced Weapon") {
+			let artificerLevel = 0;
+			$("#page1 .class-pair").each(function () {
+				if ($(this).find(".class-name-input").val().trim() === "Artificer") {
+					const level = Number($(this).find(".class-level-input").val());
+					if (Number.isInteger(level) && level > 0) {
+						artificerLevel += level;
+					}
+				}
+			});
+			const bonus = artificerLevel >= 10 ? 2 : 1;
+			return { attack: bonus, damage: bonus, magical: true };
+		}
+		return { attack: 1, damage: 1, magical: true };
+	}
+
+	function updateWeaponModeOptions(select) {
+		const option = getWeaponOption(select);
+		const properties = option ? getWeaponProperties(option) : [];
+		const modeSelect = getWeaponAttackControls(select).find("[data-weapon-attack-mode]");
+		const modes = [];
+		if (properties.some(function (property) { return /^Thrown\b/i.test(property); })) {
+			modes.push(["thrown", "Thrown"]);
+		}
+		if (option && getWeaponCategory(option) === "melee" && properties.indexOf("Light") !== -1) {
+			modes.push(["off-hand", "Off-hand"]);
+		}
+		if (properties.some(function (property) { return /^Versatile\b/i.test(property); })) {
+			modes.push(["one-handed", "One-handed"], ["two-handed", "Two-handed"]);
+		}
+		const storedMode = modeSelect.val() || localStorage.getItem("page1_" + modeSelect.attr("name")) || "";
+		modeSelect.empty();
+		$("<option>", { value: "", text: "Mode" }).appendTo(modeSelect);
+		modes.forEach(function (mode) {
+			$("<option>", { value: mode[0], text: mode[1] }).appendTo(modeSelect);
+		});
+		const selectedMode = modes.some(function (mode) { return mode[0] === storedMode; }) ? storedMode : "";
+		modeSelect.val(selectedMode).prop("hidden", modes.length === 0);
+		if (selectedMode !== storedMode) {
+			localStorage.setItem("page1_" + modeSelect.attr("name"), selectedMode);
+		}
+
+		const infusionSelect = getWeaponInfusionControl(select);
+		const storedInfusion = infusionSelect.val() || localStorage.getItem("page1_" + infusionSelect.attr("name")) || "";
+		const infusions = getApplicableWeaponInfusions(option);
+		infusionSelect.empty();
+		$("<option>", { value: "", text: "Infusion" }).appendTo(infusionSelect);
+		infusions.forEach(function (infusion) {
+			$("<option>", { value: infusion, text: infusion }).appendTo(infusionSelect);
+		});
+		const selectedInfusion = infusions.indexOf(storedInfusion) !== -1 ? storedInfusion : "";
+		infusionSelect.val(selectedInfusion).prop("hidden", infusions.length === 0);
+		if (selectedInfusion !== storedInfusion) {
+			localStorage.setItem("page1_" + infusionSelect.attr("name"), selectedInfusion);
+		}
+	}
+
 	function getWeaponAttackFlag(select, flag) {
-		return getWeaponAttackControls(select).find("[data-weapon-attack-flag='" + flag + "']").prop("checked");
+		if (flag === "thrown-attack") {
+			return getWeaponAttackMode(select) === "thrown";
+		}
+		if (flag === "off-hand") {
+			return getWeaponAttackMode(select) === "off-hand";
+		}
+		const checkbox = getWeaponAttackControls(select).find("[data-weapon-attack-flag='" + flag + "']");
+		return checkbox.prop("checked") || (flag === "magic-weapon" && getWeaponInfusionBonuses(select).magical);
 	}
 
 	function setWeaponAttackFlag(select, flag, enabled) {
+		if (flag === "thrown-attack" || flag === "off-hand") {
+			const modeSelect = getWeaponAttackControls(select).find("[data-weapon-attack-mode]");
+			const mode = flag === "thrown-attack" ? "thrown" : "off-hand";
+			modeSelect.val(enabled ? mode : "");
+			localStorage.setItem("page1_" + modeSelect.attr("name"), modeSelect.val());
+			return;
+		}
 		const checkbox = getWeaponAttackControls(select).find("[data-weapon-attack-flag='" + flag + "']");
 		checkbox.prop("checked", enabled);
 		localStorage.setItem("page1_" + checkbox.attr("name"), JSON.stringify(enabled));
@@ -5794,11 +6195,14 @@ $(function () {
 			const option = getWeaponOption(select);
 			const properties = option ? getWeaponProperties(option) : [];
 			const controls = getWeaponAttackControls(select);
+			updateWeaponModeOptions(select);
+			const attackMode = getWeaponAttackMode(select);
 			const states = {
 				"hex-warrior": context.hexblade,
 				"pact-weapon": context.pactBlade && context.hexblade,
 				"kensei-weapon": context.kenseiLevel >= 3,
 				"magic-weapon": context.battleSmith,
+				"dueling": hasActiveFightingStyle("Dueling"),
 			};
 			controls.find("[data-weapon-attack-flag]").each(function () {
 				const flag = this.dataset.weaponAttackFlag;
@@ -5808,7 +6212,13 @@ $(function () {
 						? isPactWeapon(option, context)
 						: flag === "kensei-weapon"
 							? isKenseiWeapon(option)
-							: true);
+							: flag === "dueling"
+								? getWeaponCategory(option) === "melee"
+									&& properties.indexOf("Two-handed") === -1
+									&& attackMode !== "off-hand"
+									&& attackMode !== "thrown"
+									&& attackMode !== "two-handed"
+								: true);
 				$(this).closest("label").prop("hidden", !states[flag]);
 				$(this).prop("disabled", !states[flag] || !eligible);
 				if (!states[flag] || (this.checked && !eligible)) {
@@ -5827,6 +6237,16 @@ $(function () {
 
 	function clearAutoAttackValues(select) {
 		const fieldIndex = select.name.slice("atkname".length);
+		const controls = getWeaponAttackControls(select);
+		controls.find("[data-weapon-attack-mode]").each(function () {
+			$(this).val("");
+			localStorage.setItem("page1_" + this.name, "");
+		});
+		const infusionSelect = getWeaponInfusionControl(select);
+		infusionSelect.val("");
+		localStorage.setItem("page1_" + infusionSelect.attr("name"), "");
+		localStorage.removeItem("page1_manual_atkbonus" + fieldIndex);
+		localStorage.removeItem("page1_manual_atkdamage" + fieldIndex);
 		$("#page1 [name='atkbonus" + fieldIndex + "'], #page1 [name='atkdamage" + fieldIndex + "']")
 			.val("").trigger("change");
 		delete attackBonusBaseValues["atkbonus" + fieldIndex];
@@ -5842,6 +6262,7 @@ $(function () {
 			return;
 		}
 		const properties = getWeaponProperties(option);
+		const infusionBonuses = getWeaponInfusionBonuses(select);
 		const weaponAbility = properties.indexOf("Finesse") !== -1
 			|| option.parentElement.label.indexOf("ranged") !== -1
 			? "Dexterity"
@@ -5869,21 +6290,61 @@ $(function () {
 		const proficiencyBonus = Number($("#page1 [name='proficiencybonus']").val()) || 0;
 		const hitBonus = proficiencyBonus + modifier;
 		const fieldIndex = select.name.slice("atkname".length);
-		$("#page1 [name='atkbonus" + fieldIndex + "']")
-			.val((hitBonus >= 0 ? "+" : "") + hitBonus)
-			.trigger("change");
+		const hitField = $("#page1 [name='atkbonus" + fieldIndex + "']");
+		if (!isManualAttackValue(hitField[0].name)) {
+			hitField.val((hitBonus >= 0 ? "+" : "") + hitBonus).trigger("change");
+		}
 		let damage = option.dataset.damage;
 		if (isShillelaghActive() && (option.value === "Club" || option.value === "Quarterstaff")) {
 			damage = "1d8 bludgeoning";
 		}
+		if (getWeaponAttackMode(select) === "two-handed") {
+			const versatileProperty = properties.find(function (property) { return /^Versatile\b/i.test(property); });
+			const versatileDamage = versatileProperty && versatileProperty.match(/^Versatile \(([^)]+)\)$/i);
+			if (versatileDamage) {
+				damage = damage.replace(/^[^\s]+/, versatileDamage[1]);
+			}
+		}
 		const damageMatch = damage.match(/^(.+?)\s+([a-z]+)$/);
 		if (damageMatch) {
-			const damageModifier = modifier > 0
-				? " + " + modifier
-				: modifier < 0 ? " - " + Math.abs(modifier) : "";
+			const damageType = damageMatch[2].toLowerCase();
+			const isPhysicalDamage = ["bludgeoning", "piercing", "slashing"].indexOf(damageType) !== -1;
+			const proficiencyBonus = Number($("#page1 [name='proficiencybonus']").val()) || 0;
+			const physicalDamageBonus = isPhysicalDamage
+				? (Number(characterEffects.physicalDamageBonus) || 0)
+					+ (characterEffects.halfProficiencyToPhysicalDamage ? Math.ceil(proficiencyBonus / 2) : 0)
+				: 0;
+			const isThrownWeapon = properties.some(function (property) { return /^Thrown\b/i.test(property); });
+			const thrownAttack = getWeaponAttackMode(select) === "thrown" && isThrownWeapon;
+			const weaponCategory = getWeaponCategory(option);
+			const isRangedAttack = weaponCategory === "ranged" || thrownAttack;
+			const thrownStyleBonus = thrownAttack && hasActiveFightingStyle("Thrown Weapon Fighting") ? 2 : 0;
+			const duelingStyleBonus = !isRangedAttack
+				&& getWeaponAttackFlag(select, "dueling")
+				&& hasActiveFightingStyle("Dueling")
+				? 2
+				: 0;
+			const barbarianContext = getBarbarianContext();
+			const barbarianLevel = barbarianContext ? barbarianContext.level : 0;
+			const rageDamageBonus = rageActive && ability === "Strength" && !isRangedAttack
+				? barbarianLevel >= 16 ? 4 : barbarianLevel >= 9 ? 3 : 2
+				: 0;
+			const abilityDamageModifier = weaponCategory === "melee"
+				&& getWeaponAttackMode(select) === "off-hand"
+				&& !hasActiveFightingStyle("Two-Weapon Fighting")
+				? 0
+				: modifier;
+			const damageModifierValue = abilityDamageModifier + physicalDamageBonus + thrownStyleBonus
+				+ duelingStyleBonus + rageDamageBonus + infusionBonuses.damage;
+			const damageModifier = damageModifierValue > 0
+				? " + " + damageModifierValue
+				: damageModifierValue < 0 ? " - " + Math.abs(damageModifierValue) : "";
 			damage = damageMatch[1] + damageModifier + " " + damageMatch[2];
 		}
-		$("#page1 [name='atkdamage" + fieldIndex + "']").val(damage).trigger("change");
+		const damageField = $("#page1 [name='atkdamage" + fieldIndex + "']");
+		if (!isManualAttackValue(damageField[0].name)) {
+			damageField.val(damage).trigger("change");
+		}
 		select.dataset.weaponValuesFilled = "true";
 	}
 
@@ -5954,11 +6415,17 @@ $(function () {
 					+ (Number(characterEffects.spellSaveBonus) || 0))
 					+ " (" + rule.saveAbility.slice(0, 3).toUpperCase() + ")";
 			} else {
-				const attackBonus = proficiencyBonus + abilityModifier
-					+ (rule.spellAttack ? Number(characterEffects.spellAttackBonus) || 0 : 0);
+				const attackBonus = proficiencyBonus + abilityModifier;
 				hit = (attackBonus >= 0 ? "+" : "") + attackBonus;
 			}
-			definitions.push({ name: name, hit: hit, damage: damage });
+			definitions.push({
+				name: name,
+				hit: hit,
+				damage: damage,
+				attackType: rule.attackType || "melee",
+				saveAbility: rule.saveAbility || "",
+				spellAttack: !!rule.spellAttack,
+			});
 		};
 		const barbarianLevel = subclassLevel("Barbarian", "Path of the Beast", 3);
 		if (barbarianLevel) {
@@ -5980,7 +6447,8 @@ $(function () {
 					+ " (target has disadvantage on attacks against others until the start of your next turn)");
 			addAttack("Lightning Launcher", "Intelligence",
 				formatDamage("1d6", getCantripAbilityModifier("Intelligence"), "lightning")
-					+ (armorerLevel >= 15 ? " (+1d6 lightning once per turn)" : ""));
+					+ (armorerLevel >= 15 ? " (+1d6 lightning once per turn)" : ""),
+				{ attackType: "ranged" });
 		}
 		const battleragerLevel = subclassLevel("Barbarian", "Path of the Battlerager", 3);
 		if (battleragerLevel && rageActive) {
@@ -5999,13 +6467,14 @@ $(function () {
 		if (starsLevel) {
 			const dice = starsLevel >= 10 ? "2d8" : "1d8";
 			addAttack("Starry Form: Archer", "Wisdom",
-				formatDamage(dice, wisdomModifier, "radiant"), { spellAttack: true });
+				formatDamage(dice, wisdomModifier, "radiant"), { spellAttack: true, attackType: "ranged" });
 		}
 		const wildfireLevel = subclassLevel("Druid", "Circle of Wildfire", 2);
 		if (wildfireLevel) {
 			const enhancedBond = wildfireLevel >= 6 ? " (Enhanced Bond: +1d8 once per turn)" : "";
 			addAttack("Wildfire Spirit: Flame Seed", "Wisdom",
-				"1d6 + " + proficiencyBonus + " fire" + enhancedBond, { spellAttack: true });
+				"1d6 + " + proficiencyBonus + " fire" + enhancedBond,
+				{ spellAttack: true, attackType: "ranged" });
 		}
 		const sporesLevel = subclassLevel("Druid", "Circle of Spores", 2);
 		if (sporesLevel) {
@@ -6017,7 +6486,8 @@ $(function () {
 		if (sunSoulLevel) {
 			const die = classLevel("Monk") >= 11 ? "d6" : "d4";
 			addAttack("Radiant Sun Bolt", "Dexterity",
-				formatDamage("1" + die, dexterityModifier, "radiant"));
+				formatDamage("1" + die, dexterityModifier, "radiant"),
+				{ attackType: "ranged" });
 		}
 		if (raceHasFeature("Vampiric Bite")) {
 			addAttack("Dhampir Vampiric Bite", "Constitution",
@@ -6090,10 +6560,14 @@ $(function () {
 			return;
 		}
 		const fieldIndex = select.name.slice("atkname".length);
-		$("#page1 [name='atkbonus" + fieldIndex + "']")
-			.val(definition.hit).trigger("change");
-		$("#page1 [name='atkdamage" + fieldIndex + "']")
-			.val(definition.damage).trigger("change");
+		const hitField = $("#page1 [name='atkbonus" + fieldIndex + "']");
+		const damageField = $("#page1 [name='atkdamage" + fieldIndex + "']");
+		if (!isManualAttackValue(hitField[0].name)) {
+			hitField.val(definition.hit).trigger("change");
+		}
+		if (!isManualAttackValue(damageField[0].name)) {
+			damageField.val(addAttackDamageBonuses(definition.damage, definition.spellAttack)).trigger("change");
+		}
 		select.dataset.featureAttackValuesFilled = "true";
 	}
 
@@ -6132,6 +6606,19 @@ $(function () {
 				clearAutoAttackValues(select);
 			}
 		});
+	}
+
+	function refreshAttackValues() {
+		refreshWeaponAttackValues();
+		refreshFeatureAttackChoices();
+		$("#page1 select[name^='atkname']").each(function () {
+			const option = this.selectedOptions[0];
+			if (option && option.dataset.cantripName) {
+				applyCantripAttackValues(this);
+				applyCantripDamageBonuses(this);
+			}
+		});
+		updateCalculatedAttackBonuses();
 	}
 
 	function getMulticlassCasterLevel(entry) {
@@ -6658,6 +7145,7 @@ $(function () {
 				armorProficiencies: [],
 				weaponProficiencies: [],
 				toolProficiencies: [],
+				senses: [],
 				choiceNotes: [],
 				checkBonuses: [],
 				checkAdvantages: [],
@@ -6686,6 +7174,11 @@ $(function () {
 		result.features = result.features.filter(function (feature, index) {
 			return result.features.indexOf(feature) === index;
 		});
+		if (result.features.indexOf("Superior Darkvision") !== -1) {
+			result.effects.senses.push("Superior Darkvision 120 ft.");
+		} else if (result.features.indexOf("Darkvision") !== -1) {
+			result.effects.senses.push("Darkvision 60 ft.");
+		}
 		Object.keys(result.effects).forEach(function (effectName) {
 			if (Array.isArray(result.effects[effectName])) {
 				result.effects[effectName] = result.effects[effectName].filter(function (effect, index) {
@@ -6708,6 +7201,7 @@ $(function () {
 			armorProficiencies: [],
 			weaponProficiencies: [],
 			toolProficiencies: [],
+			senses: [],
 			choiceNotes: [],
 			checkBonuses: [],
 			checkAdvantages: [],
@@ -6970,7 +7464,10 @@ $(function () {
 			"boon of fire soul": { effects: { damageImmunities: ["Fire"] } },
 			"boon of the stormborn": { effects: { flySpeed: 30, damageImmunities: ["Lightning", "Thunder"] } },
 			"boon of resilience": { notes: ["Choose one damage type for the resistance granted by this boon."] },
-			"boon of truesight": { notes: ["Gain truesight out to 60 feet."] },
+			"boon of truesight": {
+				effects: { senses: ["Truesight 60 ft."] },
+				notes: ["Gain truesight out to 60 feet."],
+			},
 			"boon of the unfettered": { notes: ["Ignore difficult terrain and magical effects that reduce movement or restrain you."] },
 			"boon of irresistible offense": { notes: ["Your weapon attacks overcome resistance to bludgeoning, piercing, and slashing damage."] },
 			"boon of recovery": { notes: ["Regain 20 hit points when you roll initiative."] },
@@ -7836,6 +8333,81 @@ $(function () {
 		return effects;
 	}
 
+	function isFightingStyleChoiceActive(choiceKey) {
+		if (choiceKey === "class:Fighter:fighting-style") {
+			return getActiveFightingStyleClassLevel("Fighter") >= 1;
+		}
+		if (choiceKey === "class:Paladin:fighting-style") {
+			return getActiveFightingStyleClassLevel("Paladin") >= 2;
+		}
+		if (choiceKey === "class:Ranger:fighting-style") {
+			return getActiveFightingStyleClassLevel("Ranger") >= 2;
+		}
+		if (choiceKey === "subclass:Champion:additional-fighting-style") {
+			return $("#page1 .class-pair").toArray().some(function (pair) {
+				return $(pair).find(".class-name-input").val().trim() === "Fighter"
+					&& $(pair).find(".subclass-name-input").val().trim() === "Champion"
+					&& Number($(pair).find(".class-level-input").val()) >= 10;
+			});
+		}
+		if (choiceKey === "subclass:College of Swords:fighting-style") {
+			return $("#page1 .class-pair").toArray().some(function (pair) {
+				return $(pair).find(".class-name-input").val().trim() === "Bard"
+					&& $(pair).find(".subclass-name-input").val().trim() === "College of Swords"
+					&& Number($(pair).find(".class-level-input").val()) >= 3;
+			});
+		}
+		if (choiceKey.indexOf("talent:") === 0) {
+			const talentSlotName = choiceKey.slice("talent:".length);
+			return $("#page1 .talent-slot").filter(function () {
+				return this.name === talentSlotName && $(this).val().trim().toLowerCase() === "martial artist";
+			}).length > 0;
+		}
+		return false;
+	}
+
+	function hasActiveFightingStyle(styleName) {
+		return Object.keys(selectedFightingStyles).some(function (choiceKey) {
+			return selectedFightingStyles[choiceKey] === styleName && isFightingStyleChoiceActive(choiceKey);
+		});
+	}
+
+	function hasActiveBlindFightingStyle() {
+		return Object.keys(selectedFightingStyles).some(function (choiceKey) {
+			if (selectedFightingStyles[choiceKey] !== "Blind Fighting") {
+				return false;
+			}
+			if (choiceKey === "class:Fighter:fighting-style") {
+				return getActiveFightingStyleClassLevel("Fighter") >= 1;
+			}
+			if (choiceKey === "class:Paladin:fighting-style") {
+				return getActiveFightingStyleClassLevel("Paladin") >= 2;
+			}
+			if (choiceKey === "class:Ranger:fighting-style") {
+				return getActiveFightingStyleClassLevel("Ranger") >= 2;
+			}
+			if (choiceKey === "subclass:Champion:additional-fighting-style") {
+				let activeChampion = false;
+				$("#page1 .class-pair").each(function () {
+					const className = $(this).find(".class-name-input").val().trim();
+					const subclassName = $(this).find(".subclass-name-input").val().trim();
+					const level = Number($(this).find(".class-level-input").val());
+					if (className === "Fighter" && subclassName === "Champion" && level >= 10) {
+						activeChampion = true;
+					}
+				});
+				return activeChampion;
+			}
+			if (choiceKey.indexOf("talent:") === 0) {
+				const talentSlotName = choiceKey.slice("talent:".length);
+				return $("#page1 .talent-slot").filter(function () {
+					return this.name === talentSlotName && $(this).val().trim().toLowerCase() === "martial artist";
+				}).length > 0;
+			}
+			return false;
+		});
+	}
+
 	function updateCharacterEffects(effects) {
 		updateRageControls();
 		raceEffects = effects;
@@ -7844,6 +8416,12 @@ $(function () {
 		mergeEffects(combinedEffects, getClassModifierEffects());
 		mergeEffects(combinedEffects, getSelectedFeatBoonTalentEffects());
 		mergeEffects(combinedEffects, getMentorCombatEffects());
+		if (hasActiveFightingStyle("Defense")) {
+			combinedEffects.armorBonusWhileArmored = (combinedEffects.armorBonusWhileArmored || 0) + 1;
+		}
+		if (hasActiveBlindFightingStyle()) {
+			combinedEffects.senses.push("Blindsight 10 ft.");
+		}
 		const skillChoiceDefinitions = getSkillChoiceDefinitions();
 		const skillChoiceEffects = getSkillChoiceEffects(skillChoiceDefinitions, combinedEffects.skills);
 		mergeEffects(combinedEffects, {
@@ -7910,6 +8488,7 @@ $(function () {
 			{ label: "Armor", entries: (characterEffects.armorProficiencies || []).slice() },
 			{ label: "Weapons", entries: (characterEffects.weaponProficiencies || []).slice() },
 			{ label: "Tools", entries: (characterEffects.toolProficiencies || []).slice() },
+			{ label: "Senses", entries: (characterEffects.senses || []).slice() },
 		];
 		const addUniqueEntries = function (target, entries) {
 			entries.forEach(function (entry) {
@@ -7944,10 +8523,57 @@ $(function () {
 			section.entries = [];
 			addUniqueEntries(section.entries, entries);
 		});
+		const storedManualCategories = localStorage.getItem(manualProficiencyCategoriesStorageKey);
+		let manualCategoryEntries = {};
+		if (storedManualCategories !== null) {
+			try {
+				const parsedCategories = JSON.parse(storedManualCategories);
+				if (parsedCategories && typeof parsedCategories === "object" && !Array.isArray(parsedCategories)) {
+					manualCategoryEntries = parsedCategories;
+				} else {
+					console.error("Unable to restore manual proficiency categories: saved data is not an object.");
+				}
+			} catch (error) {
+				console.error("Unable to restore manual proficiency categories.", error);
+			}
+		}
+		const automaticEntriesByCategory = {};
+		proficiencyCategories.forEach(function (section) {
+			automaticEntriesByCategory[section.label] = section.entries.slice();
+			if (Array.isArray(manualCategoryEntries[section.label])) {
+				addUniqueEntries(section.entries, manualCategoryEntries[section.label]);
+			} else {
+				manualCategoryEntries[section.label] = [];
+			}
+		});
 		let existingText = $("#page1 [name='otherprofs']").val() || "";
 		const previousGenerated = localStorage.getItem("page1_generatedProficiencies")
 			|| localStorage.getItem("page1_racialProficiencies")
 			|| "";
+		if (storedManualCategories === null && previousGenerated) {
+			previousGenerated.split(/\r?\n/).forEach(function (line) {
+				const match = line.trim().match(/^(Languages|Armor|Weapons|Tools|Senses|Sight)\s*:\s*(.*)$/i);
+				if (!match) {
+					return;
+				}
+				const categoryName = match[1].toLowerCase() === "sight"
+					? "senses"
+					: match[1].toLowerCase();
+				const section = proficiencyCategories.find(function (category) {
+					return category.label.toLowerCase() === categoryName;
+				});
+				const automaticEntries = automaticEntriesByCategory[section.label];
+				const legacyManualEntries = parseProficiencyEntries(match[2], section.label).filter(function (entry) {
+					return !automaticEntries.some(function (automaticEntry) {
+						return automaticEntry.toLowerCase() === entry.toLowerCase();
+					});
+				});
+				addUniqueEntries(manualCategoryEntries[section.label], legacyManualEntries);
+			});
+			proficiencyCategories.forEach(function (section) {
+				addUniqueEntries(section.entries, manualCategoryEntries[section.label]);
+			});
+		}
 		if (previousGenerated) {
 			existingText = existingText.split(previousGenerated).join("");
 		}
@@ -7959,12 +8585,22 @@ $(function () {
 				currentManualCategory = null;
 				return;
 			}
-			const match = value.match(/^(Languages|Armor|Weapons|Tools)\s*:\s*(.*)$/i);
+			const match = value.match(/^(Languages|Armor|Weapons|Tools|Senses|Sight)\s*:\s*(.*)$/i);
 			if (match) {
+				const categoryName = match[1].toLowerCase() === "sight"
+					? "senses"
+					: match[1].toLowerCase();
 				currentManualCategory = proficiencyCategories.find(function (section) {
-					return section.label.toLowerCase() === match[1].toLowerCase();
+					return section.label.toLowerCase() === categoryName;
 				});
-				addUniqueEntries(currentManualCategory.entries, parseProficiencyEntries(match[2], currentManualCategory.label));
+				const entries = parseProficiencyEntries(match[2], currentManualCategory.label);
+				addUniqueEntries(currentManualCategory.entries, entries);
+				const automaticEntries = automaticEntriesByCategory[currentManualCategory.label];
+				addUniqueEntries(manualCategoryEntries[currentManualCategory.label], entries.filter(function (entry) {
+					return !automaticEntries.some(function (automaticEntry) {
+						return automaticEntry.toLowerCase() === entry.toLowerCase();
+					});
+				}));
 				return;
 			}
 			const otherFeatureNote = value.match(/^Other\s*:\s*(.*)$/i);
@@ -7981,11 +8617,19 @@ $(function () {
 				return;
 			}
 			if (currentManualCategory) {
-				addUniqueEntries(currentManualCategory.entries, parseProficiencyEntries(value, currentManualCategory.label));
+				const entries = parseProficiencyEntries(value, currentManualCategory.label);
+				addUniqueEntries(currentManualCategory.entries, entries);
+				const automaticEntries = automaticEntriesByCategory[currentManualCategory.label];
+				addUniqueEntries(manualCategoryEntries[currentManualCategory.label], entries.filter(function (entry) {
+					return !automaticEntries.some(function (automaticEntry) {
+						return automaticEntry.toLowerCase() === entry.toLowerCase();
+					});
+				}));
 				return;
 			}
 			manualOtherLines.push(value);
 		});
+		localStorage.setItem(manualProficiencyCategoriesStorageKey, JSON.stringify(manualCategoryEntries));
 		const proficiencySections = proficiencyCategories.map(function (section) {
 			return section.label + ": " + (section.entries.length > 0 ? section.entries.join(", ") : "None");
 		});
@@ -8002,7 +8646,7 @@ $(function () {
 			});
 		});
 		if (selectedSkillChoices.length > 0) {
-			proficiencySections.push("Skill choices: " + selectedSkillChoices.join("; "));
+			choiceNotes.push("Skill choices: " + selectedSkillChoices.join("; "));
 		}
 		const featureNotes = [];
 		addUniqueEntries(featureNotes, choiceNotes);
@@ -8082,6 +8726,7 @@ $(function () {
 		updateArmorCalculations();
 		updateInitiative();
 		updateSkills();
+		refreshAttackValues();
 	}
 
 	function updateFeatures() {
@@ -9430,20 +10075,21 @@ $(function () {
 
 	$("#page1 [name='background']").on("input change", updateBackgroundFeat);
 	$("#page1").on("input change", "[name^='feat-slot-'], [name^='boon-slot-']", updateFeatures);
+	$("#page1").on("input", "input[name^='atkbonus'], input[name^='atkdamage']", function () {
+		localStorage.setItem("page1_manual_" + this.name, "true");
+	});
 	$("#page1").on("change", "input[name^='atkbonus']", function () {
+		if (isManualAttackValue(this.name)) {
+			return;
+		}
 		attackBonusBaseValues[this.name] = $(this).val();
 		localStorage.setItem(attackBonusBaseStorageKey, JSON.stringify(attackBonusBaseValues));
 		updateCalculatedAttackBonuses();
 	});
 	$("#page1").on("change", "select[name^='atkname']", function () {
 		const option = this.selectedOptions[0];
-		const wasAutoFilled = this.dataset.cantripValuesFilled === "true"
-			|| this.dataset.weaponValuesFilled === "true"
-			|| this.dataset.featureAttackValuesFilled === "true";
+		clearAutoAttackValues(this);
 		if (option && option.dataset.cantripName) {
-			if (this.dataset.weaponValuesFilled === "true" || this.dataset.featureAttackValuesFilled === "true") {
-				clearAutoAttackValues(this);
-			}
 			this.dataset.cantripValuesFilled = "true";
 			if (option.dataset.cantripName === "Shillelagh") {
 				$("#page1 [name='shillelagh-active']")
@@ -9451,19 +10097,12 @@ $(function () {
 					.trigger("change");
 			}
 			applyCantripAttackValues(this);
+			applyCantripDamageBonuses(this);
 		} else if (option && option.dataset.featureAttackName) {
-			if (this.dataset.cantripValuesFilled === "true" || this.dataset.weaponValuesFilled === "true") {
-				clearAutoAttackValues(this);
-			}
 			applyFeatureAttackValues(this);
 		} else {
-			if (this.dataset.cantripValuesFilled === "true" || this.dataset.featureAttackValuesFilled === "true") {
-				clearAutoAttackValues(this);
-			}
 			if (getWeaponOption(this)) {
 				refreshWeaponAttackValues();
-			} else if (wasAutoFilled) {
-				clearAutoAttackValues(this);
 			}
 		}
 	});
@@ -9479,8 +10118,17 @@ $(function () {
 		localStorage.setItem("page1_shillelagh-active", JSON.stringify(this.checked));
 		refreshWeaponAttackValues();
 	});
+	$("#page1").on("change", "[data-weapon-attack-mode]", function () {
+		localStorage.setItem("page1_" + this.name, this.value);
+		refreshAttackValues();
+	});
+	$("#page1").on("change", "[data-weapon-infusion]", function () {
+		localStorage.setItem("page1_" + this.name, this.value);
+		refreshAttackValues();
+	});
+	$("#page1").on("change", "select[name^='magic-artificer-infusion-item-'], select[name^='magic-expert-infusion-item-'], input[name^='magic-borrowed-infusion-']", refreshAttackValues);
 	$("#page1").on("change", "[data-weapon-attack-flag]", function () {
-		const select = $(this).closest("td").find("select[name^='atkname']")[0];
+		const select = $(this).closest("tr").find("select[name^='atkname']")[0];
 		if (!select) {
 			return;
 		}
@@ -9539,6 +10187,20 @@ $(function () {
 			delete selectedFightingStyles[choiceKey];
 		}
 		localStorage.setItem(fightingStyleStorageKey, JSON.stringify(selectedFightingStyles));
+		updateFeatures();
+	});
+	$("#page1").on("change", "[data-fighting-style-cantrip-key]", function () {
+		const choiceKey = $(this).attr("data-fighting-style-cantrip-key");
+		const choiceIndex = Number($(this).attr("data-fighting-style-cantrip-index"));
+		if (!choiceKey || !Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex > 1) {
+			return;
+		}
+		const choices = Array.isArray(fightingStyleSpellChoices[choiceKey])
+			? fightingStyleSpellChoices[choiceKey]
+			: [];
+		choices[choiceIndex] = $(this).val();
+		fightingStyleSpellChoices[choiceKey] = choices;
+		localStorage.setItem(fightingStyleSpellChoiceStorageKey, JSON.stringify(fightingStyleSpellChoices));
 		updateFeatures();
 	});
 	$("#page1 [name='mentor-enabled'], #page1 [name='mentor-type']").on("input change", function () {
@@ -9718,6 +10380,8 @@ $(function () {
 		}
 		if (this.name === "Strengthscore" || this.name === "Charismascore" || this.name === "Intelligencescore") {
 			updateFeatures();
+		} else {
+			refreshAttackValues();
 		}
 	});
 	$("#page1 .scores").on("click", ".score-step-button", function () {
@@ -9783,7 +10447,10 @@ $(function () {
 		localStorage.setItem("page1_rageActive", rageActive ? "true" : "false");
 		updateFeatures();
 	});
-	$("#page1 [name='proficiencybonus']").on("input change", updateBeastRageAttack);
+	$("#page1 [name='proficiencybonus']").on("input change", function () {
+		updateBeastRageAttack();
+		refreshAttackValues();
+	});
 	$("#page1 [name='rage-beast-form'], #page1 [name='rage-totem-spirit'], #page1 [name='rage-aspect-beast'], #page1 [name='rage-totemic-attunement'], #page1 [name='rage-storm-aura'], #page1 [name='rage-zealot-damage'], #page1 [name='rage-giant-damage']").on("change", updateFeatures);
 	$("#page1 .hitdice").on("change", ".hit-die-checks input[type='checkbox']", function () {
 		storeHitDieCheckbox(this);

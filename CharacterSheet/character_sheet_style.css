@@ -1061,6 +1061,22 @@ form.charsheet main section.attacksandspellcasting > div > label {
 }
 form.charsheet main section.attacksandspellcasting > div > table {
   width: 100%;
+  table-layout: fixed;
+}
+form.charsheet main section.attacksandspellcasting > div > table th:nth-child(1) {
+  width: 28%;
+}
+form.charsheet main section.attacksandspellcasting > div > table th:nth-child(2) {
+  width: 12%;
+}
+form.charsheet main section.attacksandspellcasting > div > table th:nth-child(3) {
+  width: 24%;
+}
+form.charsheet main section.attacksandspellcasting > div > table th:nth-child(4) {
+  width: 17%;
+}
+form.charsheet main section.attacksandspellcasting > div > table th:nth-child(5) {
+  width: 19%;
 }
 form.charsheet main section.attacksandspellcasting > div > table th {
   font-size: 10px;
@@ -1079,8 +1095,26 @@ form.charsheet main section.attacksandspellcasting > div > table select {
 form.charsheet main .weapon-attack-options {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 2px 3px 4px;
+  gap: 1px;
+  padding: 1px;
+}
+form.charsheet main .weapon-attack-options select {
+  width: 100%;
+  min-width: 0;
+  padding: 2px;
+  font-size: 8px;
+}
+form.charsheet main .weapon-attack-options select[hidden] {
+  display: none;
+}
+form.charsheet main .weapon-infusion-cell select {
+  width: 100%;
+  min-width: 0;
+  padding: 2px;
+  font-size: 8px;
+}
+form.charsheet main .weapon-infusion-cell select[hidden] {
+  display: none;
 }
 form.charsheet main .weapon-attack-options label,
 form.charsheet main .shillelagh-toggle label {
