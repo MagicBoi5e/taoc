@@ -1058,6 +1058,7 @@ form.charsheet main section.attacksandspellcasting > div {
 form.charsheet main section.attacksandspellcasting > div > label {
   order: 3;
   text-align: center;
+  margin-top: 15px;
 }
 form.charsheet main section.attacksandspellcasting > div > table {
   width: 100%;
@@ -3023,7 +3024,7 @@ form.charsheet main .damage-resistance-bar {
 
 form.charsheet main .defense-strip {
   display: grid;
-  grid-template-columns: 178px minmax(0, 1fr);
+  grid-template-columns: 278px minmax(0, 1fr);
   align-items: stretch;
   gap: 8px;
   min-width: 0;
