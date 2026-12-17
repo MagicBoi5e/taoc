@@ -201,6 +201,7 @@
 
         .node.locked {
             filter: grayscale(1) brightness(0.55);
+            cursor:not-allowed;
         }
 
         .node.selected {
@@ -907,7 +908,7 @@
         /* =========================
            SITE NAV
 
-           Two round buttons in the bottom-left corner, linking to the
+           Three round buttons in the bottom-left corner, linking to home,
            library and character sheet. Deliberately outside #stage so they
            never scale with the tree, and sized to match the fullscreen
            toggle in the opposite corner.

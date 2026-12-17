@@ -10001,33 +10001,42 @@ $(function () {
 			suggestionCount++;
 		}
 
-		if (groups.length > 0) {
-			groups.each(function () {
-				const group = $(this);
-				const options = group.children("option").filter(function () {
-					return $(this).val().toLowerCase().indexOf(query) !== -1;
-				});
+		// Display regular options (outside optgroups).
+		list.children("option").filter(function () {
+			const optionValue = $(this).val();
+			const allowedForField = allowedSubclasses === null || allowedSubclasses.indexOf(optionValue) !== -1;
 
-				if (options.length > 0 || query === "") {
-					magicItemSuggestions.append(
-						$("<div class='magic-item-suggestion-group' role='presentation'></div>").text(group.attr("label"))
-					);
-					options.each(function () {
-						appendSuggestion($(this));
-					});
-				}
-			});
-		} else {
-			list.find("option").filter(function () {
+			return allowedForField
+				&& optionValue.toLowerCase().indexOf(query) !== -1
+				&& selectedClasses.indexOf(optionValue) === -1;
+		}).each(function () {
+			appendSuggestion($(this));
+		});
+
+		// Display grouped options.
+		groups.each(function () {
+			const group = $(this);
+
+			const options = group.children("option").filter(function () {
 				const optionValue = $(this).val();
 				const allowedForField = allowedSubclasses === null || allowedSubclasses.indexOf(optionValue) !== -1;
+
 				return allowedForField
 					&& optionValue.toLowerCase().indexOf(query) !== -1
 					&& selectedClasses.indexOf(optionValue) === -1;
-			}).each(function () {
-				appendSuggestion($(this));
 			});
-		}
+
+			if (options.length > 0) {
+				magicItemSuggestions.append(
+					$("<div class='magic-item-suggestion-group' role='presentation'></div>")
+						.text(group.attr("label"))
+				);
+
+				options.each(function () {
+					appendSuggestion($(this));
+				});
+			}
+		});
 
 		if (suggestionCount === 0 && magicItemSuggestions.children().length === 0) {
 			closeMagicItemSuggestions();
